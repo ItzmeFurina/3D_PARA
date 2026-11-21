@@ -1,24 +1,24 @@
 
 Server arguments:
   --memory-size 1073741824
-  --shared-postfix 586d7dd363c60400765e87c7d9d818a1
+  --shared-postfix b1f6e0fdc1e36caabbe0c7c59dbcc820
   --working-directory Library/DataStore
   --silent-console
   --shutdown-grace 0
   --client-process-check 0
-  --uds-log-file D:/Project/ParanormalInvestigation/Logs/UDS-Service.log
+  --uds-log-file C:/CODE/ParanormalInvestigation/Logs/UDS-Service.log
   --debug-log 2
   -name
   Unity.DataStore
 
 Initialising UDS system complete:
   - System type: Service
-  - Resource namespace: 586d7dd363c60400765e87c7d9d818a1
+  - Resource namespace: b1f6e0fdc1e36caabbe0c7c59dbcc820
   - Shared memory size: 1073741824
   - Command buffer id: 1052576
   - Command buffer size: 8192
   - Hashmap size: 4194304
 Starting Unity Data Store Application
 Unity Data Store Application Complete
-[Warning] Shutting down service while there are still connected clients, client count = 3
+[Warning] Shutting down service while there are still connected clients, client count = 2
 Shut down UDS service system complete

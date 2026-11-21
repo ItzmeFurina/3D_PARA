@@ -10,6 +10,12 @@ public class CitezenNpc : MonoBehaviour
     public KeyCode interactKey = KeyCode.E;
     public float typingSpeed = 0.04f;
 
+    [Header("Patrol Waypoints (Optional)")]
+    public Transform[] waypoints;      // I-drag dito ang patrol points (iwanang empty kung nakatayo lang)
+    public float walkSpeed = 2f;
+    public float turnSpeed = 5f;
+    public float waitTimeAtPoint = 2f;
+
     [Header("Home Case")]
     public bool offersCase = true;
     [TextArea(2, 4)]
@@ -42,10 +48,27 @@ public class CitezenNpc : MonoBehaviour
     private bool showPromptOverlay;
     private GUIStyle promptOverlayStyle;
 
+    private int currentWaypoint = 0;
+    private float waitTimer = 0f;
+    private bool hasWalkParam = false;
+    private bool hasTalkParam = false;
+
     void Awake()
     {
         animator = GetComponentInParent<Animator>();
+        if (animator == null) animator = GetComponentInChildren<Animator>();
         interactionRoot = animator != null ? animator.transform : transform;
+
+        if (animator != null)
+        {
+            foreach (AnimatorControllerParameter param in animator.parameters)
+            {
+                if (param.name == "isWalking" && param.type == AnimatorControllerParameterType.Bool)
+                    hasWalkParam = true;
+                if (param.name == "isTalking" && param.type == AnimatorControllerParameterType.Bool)
+                    hasTalkParam = true;
+            }
+        }
 
         if (homeEntryPoint != null && homeEntryPoint.parent != null)
         {
@@ -67,9 +90,10 @@ public class CitezenNpc : MonoBehaviour
 
         if (player == null)
         {
-            Debug.LogError("CitezenNpc requires a Player reference.", this);
+            GameObject p = GameObject.FindGameObjectWithTag("Player");
+            if (p != null) player = p.transform;
+            else Debug.LogError("CitezenNpc requires a Player reference.", this);
         }
-
     }
 
     void Update()
@@ -82,22 +106,16 @@ public class CitezenNpc : MonoBehaviour
             distance = Mathf.Min(distance, Vector3.Distance(
                 npcCollider.ClosestPoint(player.position), player.position));
         }
+
         bool inRange = distance <= interactDistance;
         bool panelVisible = dialoguePanel != null && dialoguePanel.activeInHierarchy;
-        bool shouldShowPrompt = inRange && !panelVisible;
-        showPromptOverlay = shouldShowPrompt;
+        showPromptOverlay = inRange && !panelVisible;
 
         if (inRange)
         {
-            Vector3 lookDirection = player.position - interactionRoot.position;
-            lookDirection.y = 0f;
-            if (lookDirection.sqrMagnitude > 0.001f)
-            {
-                interactionRoot.rotation = Quaternion.Slerp(
-                    interactionRoot.rotation,
-                    Quaternion.LookRotation(lookDirection),
-                    Time.deltaTime * 5f);
-            }
+            // Hihinto sa paglalakad at haharap sa Player kapag malapit na
+            SetWalking(false);
+            RotateTowards(player.position);
 
             if (Input.GetKeyDown(interactKey))
             {
@@ -145,7 +163,71 @@ public class CitezenNpc : MonoBehaviour
             {
                 EndDialogue();
             }
+
+            // Maglalakad-lakad sa waypoints kapag hindi kausap
+            if (!isTalking)
+            {
+                PatrolWorld();
+            }
         }
+    }
+
+    void PatrolWorld()
+    {
+        if (waypoints == null || waypoints.Length == 0)
+        {
+            SetWalking(false);
+            return;
+        }
+
+        Transform target = waypoints[currentWaypoint];
+        if (target == null) return;
+
+        Vector3 targetPos = new Vector3(target.position.x, interactionRoot.position.y, target.position.z);
+        float distToPoint = Vector3.Distance(interactionRoot.position, targetPos);
+
+        if (distToPoint > 0.25f)
+        {
+            SetWalking(true);
+            RotateTowards(targetPos);
+            interactionRoot.position = Vector3.MoveTowards(interactionRoot.position, targetPos, walkSpeed * Time.deltaTime);
+        }
+        else
+        {
+            SetWalking(false);
+            waitTimer += Time.deltaTime;
+
+            if (waitTimer >= waitTimeAtPoint)
+            {
+                waitTimer = 0f;
+                currentWaypoint = (currentWaypoint + 1) % waypoints.Length;
+            }
+        }
+    }
+
+    void RotateTowards(Vector3 targetPosition)
+    {
+        Vector3 lookDirection = targetPosition - interactionRoot.position;
+        lookDirection.y = 0f;
+        if (lookDirection.sqrMagnitude > 0.001f)
+        {
+            interactionRoot.rotation = Quaternion.Slerp(
+                interactionRoot.rotation,
+                Quaternion.LookRotation(lookDirection),
+                Time.deltaTime * turnSpeed);
+        }
+    }
+
+    void SetWalking(bool walking)
+    {
+        if (animator != null && hasWalkParam)
+            animator.SetBool("isWalking", walking);
+    }
+
+    void SetTalking(bool talking)
+    {
+        if (animator != null && hasTalkParam)
+            animator.SetBool("isTalking", talking);
     }
 
     void OnGUI()
@@ -164,11 +246,8 @@ public class CitezenNpc : MonoBehaviour
 
         string prompt = "Press " + interactKey + " to Interact";
         float promptCenterY = Screen.height * 0.86f;
-        Rect promptRect = new Rect(
-            0f,
-            promptCenterY - 32f,
-            Screen.width,
-            64f);
+        Rect promptRect = new Rect(0f, promptCenterY - 32f, Screen.width, 64f);
+
         promptOverlayStyle.normal.textColor = Color.black;
         GUI.Label(new Rect(promptRect.x + 2f, promptRect.y + 2f, promptRect.width, promptRect.height), prompt, promptOverlayStyle);
         promptOverlayStyle.normal.textColor = Color.white;
@@ -188,7 +267,8 @@ public class CitezenNpc : MonoBehaviour
         showPromptOverlay = false;
         currentLineIndex = 0;
 
-        if (animator != null) animator.SetBool("isTalking", true);
+        SetWalking(false);
+        SetTalking(true);
 
         if (dialoguePanel != null) dialoguePanel.SetActive(true);
 
@@ -236,7 +316,7 @@ public class CitezenNpc : MonoBehaviour
         isTyping = false;
         isOfferingHelp = false;
 
-        if (animator != null) animator.SetBool("isTalking", false);
+        SetTalking(false);
 
         if (typingCoroutine != null) StopCoroutine(typingCoroutine);
         if (continuePromptUI != null) continuePromptUI.gameObject.SetActive(false);

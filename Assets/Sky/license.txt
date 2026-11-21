@@ -1,0 +1,11 @@
+Model Information:
+* title:	The Moon Woke Up
+* source:	https://sketchfab.com/3d-models/the-moon-woke-up-9aa87390676b43659648fcecd4eea066
+* author:	Alex CGW (https://sketchfab.com/alex.cgwarrior)
+
+Model License:
+* license type:	CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+* requirements:	Author must be credited. No commercial use.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "The Moon Woke Up" (https://sketchfab.com/3d-models/the-moon-woke-up-9aa87390676b43659648fcecd4eea066) by Alex CGW (https://sketchfab.com/alex.cgwarrior) licensed under CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
